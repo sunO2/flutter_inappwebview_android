@@ -333,8 +333,13 @@ final public class InAppWebView extends InputAwareWebView implements InAppWebVie
     // browser). Needs androidx.webkit 1.14.0+.
     if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
       int webAuthnMode = resolveWebAuthnSupport(getContext());
-      if (webAuthnMode != WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_NONE)
-        WebSettingsCompat.setWebAuthenticationSupport(settings, webAuthnMode);
+      if (webAuthnMode != WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_NONE) {
+        try {
+          WebSettingsCompat.setWebAuthenticationSupport(settings, webAuthnMode);
+        } catch (Exception e) {
+          Log.e(LOG_TAG, "Unable to enable WebAuthn support", e);
+        }
+      }
     }
 
     settings.setMediaPlaybackRequiresUserGesture(customSettings.mediaPlaybackRequiresUserGesture);
@@ -875,8 +880,13 @@ final public class InAppWebView extends InputAwareWebView implements InAppWebVie
 
     if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
       int webAuthnMode = resolveWebAuthnSupport(getContext());
-      if (webAuthnMode != WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_NONE)
-        WebSettingsCompat.setWebAuthenticationSupport(settings, webAuthnMode);
+      if (webAuthnMode != WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_NONE) {
+        try {
+          WebSettingsCompat.setWebAuthenticationSupport(settings, webAuthnMode);
+        } catch (Exception e) {
+          Log.e(LOG_TAG, "Unable to enable WebAuthn support", e);
+        }
+      }
     }
 
     if (newSettingsMap.get("mediaPlaybackRequiresUserGesture") != null && customSettings.mediaPlaybackRequiresUserGesture != newCustomSettings.mediaPlaybackRequiresUserGesture)
