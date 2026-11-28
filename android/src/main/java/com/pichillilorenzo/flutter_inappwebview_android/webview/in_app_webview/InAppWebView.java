@@ -248,6 +248,18 @@ final public class InAppWebView extends InputAwareWebView implements InAppWebVie
    *   Manager browser allow-listing for this signing certificate).
    * - app: only for sites that list this app in their assetlinks.json.
    */
+  private static boolean hasCredentialManagerOriginPermission(
+      @NonNull Context context) {
+    if (Build.VERSION.SDK_INT < 34) return false;
+    try {
+      return context.checkSelfPermission(
+              "android.permission.CREDENTIAL_MANAGER_SET_ORIGIN")
+          == PackageManager.PERMISSION_GRANTED;
+    } catch (Exception ignored) {
+      return false;
+    }
+  }
+
   @SuppressLint("RestrictedApi")
   private static int resolveWebAuthnSupport(@NonNull Context context) {
     if (webAuthnSupportLevel != null) return webAuthnSupportLevel;
@@ -274,6 +286,15 @@ final public class InAppWebView extends InputAwareWebView implements InAppWebVie
     } catch (Exception ignored) {
       // Fall back to browser support.
     }
+    if (mode == WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER
+        && !hasCredentialManagerOriginPermission(context)) {
+      // FOR_BROWSER delegates to CredentialManager#createCredential with an
+      // explicit origin. Without the privileged CREDENTIAL_MANAGER_SET_ORIGIN
+      // permission the framework throws SecurityException on the main thread
+      // and WebView kills the app. Fall back to app-scoped WebAuthn instead.
+      mode = WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP;
+    }
+
     webAuthnSupportLevel = mode;
     return mode;
   }
