@@ -8,7 +8,9 @@ import android.animation.PropertyValuesHolder;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -236,6 +238,46 @@ final public class InAppWebView extends InputAwareWebView implements InAppWebVie
     }
   }
 
+  private static Integer webAuthnSupportLevel = null;
+
+  /**
+   * WebView WebAuthn support level, configurable via AndroidManifest meta-data
+   * `com.suno2.gstore.webauthn_mode` (`browser` | `app` | `none`).
+   *
+   * - browser: make WebAuthn calls for any website (needs Google Password
+   *   Manager browser allow-listing for this signing certificate).
+   * - app: only for sites that list this app in their assetlinks.json.
+   */
+  @SuppressLint("RestrictedApi")
+  private static int resolveWebAuthnSupport(@NonNull Context context) {
+    if (webAuthnSupportLevel != null) return webAuthnSupportLevel;
+    int mode = WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER;
+    try {
+      ApplicationInfo info = context.getPackageManager()
+          .getApplicationInfo(context.getPackageName(), PackageManager.GET_META_DATA);
+      Bundle metaData = info.metaData;
+      String value = metaData != null
+          ? metaData.getString("com.suno2.gstore.webauthn_mode")
+          : null;
+      if (value != null) {
+        switch (value.trim().toLowerCase()) {
+          case "app":
+            mode = WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP;
+            break;
+          case "none":
+            mode = WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_NONE;
+            break;
+          default:
+            mode = WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER;
+        }
+      }
+    } catch (Exception ignored) {
+      // Fall back to browser support.
+    }
+    webAuthnSupportLevel = mode;
+    return mode;
+  }
+
   @SuppressLint("RestrictedApi")
   public void prepare() {
     if (plugin != null) {
@@ -287,11 +329,13 @@ final public class InAppWebView extends InputAwareWebView implements InAppWebVie
       settings.setSafeBrowsingEnabled(customSettings.safeBrowsingEnabled);
 
     // WebAuthn / passkeys: delegate navigator.credentials to the system
-    // Credential Manager. FOR_BROWSER lets the in-app browser make WebAuthn
-    // calls for any website (FOR_APP would require Digital Asset Links for
-    // every site). Needs androidx.webkit 1.14.0+.
-    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION))
-      WebSettingsCompat.setWebAuthenticationSupport(settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER);
+    // Credential Manager. Mode comes from the manifest meta-data (default
+    // browser). Needs androidx.webkit 1.14.0+.
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
+      int webAuthnMode = resolveWebAuthnSupport(getContext());
+      if (webAuthnMode != WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_NONE)
+        WebSettingsCompat.setWebAuthenticationSupport(settings, webAuthnMode);
+    }
 
     settings.setMediaPlaybackRequiresUserGesture(customSettings.mediaPlaybackRequiresUserGesture);
 
@@ -829,8 +873,11 @@ final public class InAppWebView extends InputAwareWebView implements InAppWebVie
         settings.setSafeBrowsingEnabled(newCustomSettings.safeBrowsingEnabled);
     }
 
-    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION))
-      WebSettingsCompat.setWebAuthenticationSupport(settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER);
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
+      int webAuthnMode = resolveWebAuthnSupport(getContext());
+      if (webAuthnMode != WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_NONE)
+        WebSettingsCompat.setWebAuthenticationSupport(settings, webAuthnMode);
+    }
 
     if (newSettingsMap.get("mediaPlaybackRequiresUserGesture") != null && customSettings.mediaPlaybackRequiresUserGesture != newCustomSettings.mediaPlaybackRequiresUserGesture)
       settings.setMediaPlaybackRequiresUserGesture(newCustomSettings.mediaPlaybackRequiresUserGesture);
