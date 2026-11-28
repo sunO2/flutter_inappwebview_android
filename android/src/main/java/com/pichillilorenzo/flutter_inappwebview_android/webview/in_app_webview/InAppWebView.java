@@ -286,12 +286,12 @@ final public class InAppWebView extends InputAwareWebView implements InAppWebVie
     else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
       settings.setSafeBrowsingEnabled(customSettings.safeBrowsingEnabled);
 
-    // WebAuthn / passkeys: let AndroidX WebKit delegate navigator.credentials
-    // to the system Credential Manager. WebSettingsCompat#setWebAuthenticationSupport
-    // needs androidx.webkit 1.14.0+; the flag is applied to every WebView so the
-    // in-app browser can use passkeys like a real browser.
+    // WebAuthn / passkeys: delegate navigator.credentials to the system
+    // Credential Manager. FOR_BROWSER lets the in-app browser make WebAuthn
+    // calls for any website (FOR_APP would require Digital Asset Links for
+    // every site). Needs androidx.webkit 1.14.0+.
     if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION))
-      WebSettingsCompat.setWebAuthenticationSupport(settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP);
+      WebSettingsCompat.setWebAuthenticationSupport(settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER);
 
     settings.setMediaPlaybackRequiresUserGesture(customSettings.mediaPlaybackRequiresUserGesture);
 
@@ -830,7 +830,7 @@ final public class InAppWebView extends InputAwareWebView implements InAppWebVie
     }
 
     if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION))
-      WebSettingsCompat.setWebAuthenticationSupport(settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP);
+      WebSettingsCompat.setWebAuthenticationSupport(settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER);
 
     if (newSettingsMap.get("mediaPlaybackRequiresUserGesture") != null && customSettings.mediaPlaybackRequiresUserGesture != newCustomSettings.mediaPlaybackRequiresUserGesture)
       settings.setMediaPlaybackRequiresUserGesture(newCustomSettings.mediaPlaybackRequiresUserGesture);
